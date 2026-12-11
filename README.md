@@ -29,7 +29,14 @@ Excel-Schülerspalten: `Vorname`, `Nachname`, `Klasse`, `Jahrgang`, `Prio1` bis 
 
 CSV-Dateien müssen UTF-8 sein (mit oder ohne BOM); UTF-16 mit BOM wird ebenfalls unterstützt. Ungültige, mehrdeutige, gelöschte oder doppelte Projektwünsche blockieren den Import. Korrigiere die Datei und lade sie erneut. Unterschiedliche Gruppenwünsche werden mit einem Hinweis an das erste Gruppenmitglied angeglichen.
 
-Beim Ersetzen von Projekten bleiben IDs bei eindeutig gleichem Namen erhalten. Werden Projekte entfernt, leert die App nach dem entsprechenden Hinweis die gesamten betroffenen Wunschlisten und löscht die Verteilungen, damit keine späteren Wünsche unbemerkt aufrücken. Ältere Formularvorlagen bleiben zur Prüfung früherer Antworten erhalten.
+**Projektliste korrigieren.** Lade die korrigierte Datei in derselben Runde erneut hoch. Ein Name darf pro Tabellenblatt nur einmal vorkommen. Stimmt er mit einem gespeicherten Projekt überein, zeigt die App die Treffer und fragt vor dem Import nach. Groß- und Kleinschreibung und zusätzliche Leerzeichen spielen beim Vergleich keine Rolle. Umbenannte Projekte gelten als neu. Wenn du nur einen Namen korrigieren willst, bearbeite ihn direkt in der Projektliste.
+
+- **Zusammenführen** aktualisiert gleichnamige Projekte und fügt neue hinzu. Andere Projekte bleiben erhalten. Leere oder fehlende Beschreibungen überschreiben beim Zusammenführen keinen vorhandenen Text.
+- **Nur neue Projekte hinzufügen** überspringt alle Treffer. Die Option erscheint, wenn es neue Projekte gibt.
+- **Gesamte Projektliste ersetzen** übernimmt die Liste aus der Datei einschließlich leerer Beschreibungen. Die App zeigt vorher an, welche Projekte entfallen. Entfernst du Projekte, werden die betroffenen Wunschlisten vollständig geleert und alle Verteilungen gelöscht, damit keine späteren Wünsche unbemerkt aufrücken.
+- **Abbrechen** lässt die Runde unverändert.
+
+Gleichnamige Projekte behalten ihre IDs. Frühere Formularvorlagen bleiben zur Prüfung älterer Antworten erhalten.
 
 ## Speicherung und Datenschutz
 

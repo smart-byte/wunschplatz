@@ -214,15 +214,39 @@
         "invalidGrades": "Grades are invalid or empty (\"{{value}}\") — expected, for example, \"5-7\" or \"5,6,7\"",
         "invalidMax": "Maximum capacity is invalid ({{value}})",
         "invalidTarget": "Target capacity is invalid ({{value}}) — it must be between 0 and {{max}}",
-        "duplicateName": "The project name “{{name}}” appears more than once. Project names must be unique.",
+        "duplicateName": "The project name “{{name}}” appears more than once in this sheet. Rename one project or remove the duplicate row.",
         "duplicateColumn": "The column \"{{column}}\" appears more than once. Remove or rename the duplicate column."
       },
-      "modeLabel": "Import mode",
-      "modeAppend": "Add — existing projects remain",
-      "modeReplace": "Replace — all projects will be overwritten",
-      "modeReplaceWarning": "Projects with matching names keep their identity. Removing projects clears the complete wish lists of affected students and deletes all distributions. Old form templates are retained to validate earlier responses.",
-      "confirmAppend": "Add {{count}}",
-      "confirmReplace": "Replace {{count}}",
+      "matches_one": "1 project from the file already exists in this round.",
+      "matches_other": "{{count}} projects from the file already exist in this round.",
+      "ambiguous": "Multiple projects in this round share a name ({{names}}). Give them unique names before importing.",
+      "modeLabel": "How would you like to import these projects?",
+      "mode": {
+        "merge": "Merge projects",
+        "append": "Add new projects only",
+        "replace": "Replace the entire project list"
+      },
+      "hint": {
+        "merge": "Update projects with matching names and add new ones. Keep other projects and wishes. Blank descriptions preserve existing text.",
+        "append_one": "Add 1 new project. Keep existing projects unchanged.",
+        "append_other": "Add {{count}} new projects. Keep existing projects unchanged.",
+        "replace": "Use the file as the complete list. Remove missing projects and clear descriptions left blank in the file."
+      },
+      "removals_one": "This project will be removed",
+      "removals_other": "These {{count}} projects will be removed",
+      "removalEffects": "Affected wish lists will be cleared in full. All distributions will be deleted. Earlier form templates will be kept.",
+      "chooseAction": "Import",
+      "confirm": {
+        "append": "Add {{count}}",
+        "merge": "Merge projects",
+        "replace": "Replace list"
+      },
+      "success": {
+        "append_one": "1 project added",
+        "append_other": "{{count}} projects added",
+        "merge": "Projects merged",
+        "replace": "Project list replaced"
+      },
       "help": {
         "buttonTitle": "Show Excel format",
         "ariaLabel": "Help",
@@ -249,11 +273,9 @@
         "rulesHeading": "Rules",
         "rule1": "At least one valid grade (5-13) required.",
         "rule2": "Max must be positive, target must be between 0 and max.",
-        "rule3": "In “add” import mode, existing projects are kept.",
+        "rule3": "Each name must be unique within a sheet. If a name matches this round, you can merge projects or replace the entire list.",
         "rule4": "Multiple sheets → a selection dropdown appears."
-      },
-      "importedReplace": "{{count}} projects imported (replaced)",
-      "importedAppend": "{{count}} projects added"
+      }
     },
     "removalEffects": "Wish lists containing removed projects will be cleared completely so later wishes are not promoted. All distributions will be deleted. Previous form templates are retained and reject removed projects on import.",
     "description": "Add the projects for your project week or import them from Excel. The form template is built from this list."

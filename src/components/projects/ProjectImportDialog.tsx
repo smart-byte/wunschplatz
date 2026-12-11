@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useImportWorkbook } from '@/hooks/useImportWorkbook';
-import { commitProjects, reconcileProjectIds } from '@/store/commitProjects';
-import { normalizeLabel } from '@/forms/normalizeLabel';
+import { commitProjects, planProjectImport, type ProjectImportMode } from '@/store/commitProjects';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,7 +21,7 @@ import {
 } from '@/components/ui/select';
 import { useProjectsStore } from '@/store/useProjectsStore';
 import { parseProjectRows } from '@/excel/importProjects';
-import { HelpCircle, Upload } from 'lucide-react';
+import { HelpCircle, Info, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 
 type Props = {
@@ -31,6 +30,8 @@ type Props = {
   externalFile?: File | null;
 };
 
+type ImportPlan = ReturnType<typeof planProjectImport>;
+
 export function ProjectImportDialog({
   open: externalOpen,
   onOpenChange,
@@ -38,13 +39,16 @@ export function ProjectImportDialog({
 }: Props = {}) {
   const { t } = useTranslation('app');
   const [internalOpen, setInternalOpen] = useState(false);
+  const [selection, setSelection] = useState<{ plan: ImportPlan; mode: ProjectImportMode } | null>(
+    null,
+  );
   const isControlled = externalOpen !== undefined;
   const open = isControlled ? externalOpen : internalOpen;
   const setOpen = (v: boolean) => {
+    if (!v) setSelection(null);
     if (isControlled) onOpenChange?.(v);
     else setInternalOpen(v);
   };
-  const [mode, setMode] = useState<'replace' | 'append'>('append');
   const projects = useProjectsStore((s) => s.projects);
   const {
     rows,
@@ -54,52 +58,30 @@ export function ProjectImportDialog({
     setSheetName: handleSheetChange,
     fileRef,
     handleFile,
-    reset: resetWorkbook,
     loading,
   } = useImportWorkbook(open, externalFile);
   const result = useMemo(() => (rows ? parseProjectRows(rows) : null), [rows]);
-  const duplicate =
-    mode === 'append' &&
-    result?.projects.find((p) =>
-      projects.some((existing) => normalizeLabel(existing.name) === normalizeLabel(p.name)),
-    );
-  const blockingErrors = Boolean(result?.errors.length) || Boolean(duplicate);
-  function reset() {
-    resetWorkbook();
-    setMode('append');
-  }
+  const plan = useMemo(() => {
+    if (!result?.projects.length || result.missingColumns.length || result.errors.length)
+      return null;
+    return planProjectImport(result.projects, projects);
+  }, [result, projects]);
+  // Never carry an overwrite decision over to a different file, sheet or round snapshot.
+  const mode = selection?.plan === plan ? selection.mode : plan?.matches.length ? null : 'append';
+  const canImport = !loading && plan !== null && !plan.ambiguous.length && mode !== null;
 
   function handleConfirm() {
-    if (
-      !result ||
-      blockingErrors ||
-      loading ||
-      result.missingColumns.length ||
-      !result.projects.length
-    )
-      return;
-    const next = reconcileProjectIds(result.projects, mode === 'replace' ? projects : []);
-    commitProjects(mode === 'replace' ? next : [...projects, ...next]);
-    toast.success(
-      t(mode === 'replace' ? 'projects.import.importedReplace' : 'projects.import.importedAppend', {
-        count: result.projects.length,
-      }),
-    );
+    if (!canImport) return;
+    commitProjects(plan.resolve(mode));
+    toast.success(t(`projects.import.success.${mode}`, { count: plan.newCount }));
     setOpen(false);
-    reset();
   }
 
   const sheetNames = workbook?.SheetNames ?? [];
   const showSheetPicker = sheetNames.length > 1;
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(o) => {
-        setOpen(o);
-        if (!o) reset();
-      }}
-    >
+    <Dialog open={open} onOpenChange={setOpen}>
       {!isControlled && (
         <DialogTrigger asChild>
           <Button variant="outline">
@@ -115,8 +97,8 @@ export function ProjectImportDialog({
             <ProjectImportHelp />
           </DialogTitle>
         </DialogHeader>
-        <div className="grid grid-cols-1 gap-4">
-          <div>
+        <div className="grid grid-cols-1 gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <input
               ref={fileRef}
               type="file"
@@ -124,6 +106,8 @@ export function ProjectImportDialog({
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];
+                // Picking the same file after an edit must fire another change event.
+                e.currentTarget.value = '';
                 if (f) void handleFile(f);
               }}
             />
@@ -131,9 +115,7 @@ export function ProjectImportDialog({
               <Upload className="size-4 mr-2" />
               {t('common.chooseFile')}
             </Button>
-            {fileName && (
-              <p className="text-sm mt-2">{t('projects.import.fileLabel', { fileName })}</p>
-            )}
+            {fileName && <p className="text-sm">{t('projects.import.fileLabel', { fileName })}</p>}
           </div>
 
           {!fileName && (
@@ -167,12 +149,7 @@ export function ProjectImportDialog({
           )}
 
           {loading && <p role="status">{t('common.loadingFile')}</p>}
-          {duplicate && (
-            <p role="alert" className="text-sm text-destructive">
-              {t('projects.import.errors.duplicateName', { name: duplicate.name })}
-            </p>
-          )}
-          {blockingErrors && (
+          {!!result?.errors.length && (
             <p role="alert" className="text-sm text-destructive">
               {t('import.fixErrors')}
             </p>
@@ -216,27 +193,12 @@ export function ProjectImportDialog({
                   ))}
                 </div>
               )}
-              {projects.length > 0 && (
-                <div className="grid gap-1.5">
-                  <label className="text-sm font-medium">{t('projects.import.modeLabel')}</label>
-                  <Select value={mode} onValueChange={(v) => setMode(v as 'replace' | 'append')}>
-                    <SelectTrigger
-                      aria-label={t('projects.import.modeLabel')}
-                      className="w-full sm:w-72"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="append">{t('projects.import.modeAppend')}</SelectItem>
-                      <SelectItem value="replace">{t('projects.import.modeReplace')}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {mode === 'replace' && (
-                    <p className="text-xs text-destructive">
-                      {t('projects.import.modeReplaceWarning')}
-                    </p>
-                  )}
-                </div>
+              {plan && projects.length > 0 && (
+                <ProjectImportOptions
+                  plan={plan}
+                  mode={mode}
+                  onSelect={(mode) => setSelection({ plan, mode })}
+                />
               )}
             </>
           )}
@@ -246,27 +208,90 @@ export function ProjectImportDialog({
             {t('common.cancel')}
           </Button>
           <Button
-            disabled={
-              loading ||
-              blockingErrors ||
-              !result ||
-              result.missingColumns.length > 0 ||
-              result.projects.length === 0
-            }
+            disabled={!canImport}
+            variant={mode === 'replace' ? 'destructive' : 'default'}
             onClick={handleConfirm}
           >
-            {t(
-              mode === 'replace'
-                ? 'projects.import.confirmReplace'
-                : 'projects.import.confirmAppend',
-              {
-                count: result?.projects.length ?? 0,
-              },
-            )}
+            {canImport
+              ? t(`projects.import.confirm.${mode}`, { count: plan.newCount })
+              : t('projects.import.chooseAction')}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ProjectImportOptions({
+  plan,
+  mode,
+  onSelect,
+}: {
+  plan: ImportPlan;
+  mode: ProjectImportMode | null;
+  onSelect: (mode: ProjectImportMode) => void;
+}) {
+  const { t } = useTranslation('app');
+  const { matches, newCount, removedOnReplace, ambiguous } = plan;
+  if (ambiguous.length) {
+    return (
+      <p role="alert" className="text-sm text-destructive">
+        {t('projects.import.ambiguous', { names: ambiguous.join(' · ') })}
+      </p>
+    );
+  }
+  const options: ProjectImportMode[] = [];
+  if (matches.length) options.push('merge');
+  if (newCount) options.push('append');
+  options.push('replace');
+
+  return (
+    <>
+      {matches.length > 0 && (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-md bg-secondary p-3 text-sm text-secondary-foreground"
+        >
+          <Info className="mt-0.5 size-4 shrink-0" />
+          <div className="min-w-0">
+            <p className="font-medium">{t('projects.import.matches', { count: matches.length })}</p>
+            <p className="max-h-20 overflow-y-auto">{matches.join(' · ')}</p>
+          </div>
+        </div>
+      )}
+      <fieldset className="min-w-0 space-y-2 text-sm">
+        <legend className="font-medium">{t('projects.import.modeLabel')}</legend>
+        {options.map((option) => (
+          <label
+            key={option}
+            className="flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2 hover:border-primary/50 has-[:checked]:border-primary has-[:checked]:bg-secondary/50"
+          >
+            <input
+              type="radio"
+              name="project-import-mode"
+              className="mt-0.5 size-4 shrink-0 accent-primary"
+              checked={mode === option}
+              onChange={() => onSelect(option)}
+            />
+            <span>
+              <span className="block font-medium">{t(`projects.import.mode.${option}`)}</span>
+              <span className="block text-sm leading-snug text-muted-foreground">
+                {t(`projects.import.hint.${option}`, { count: newCount })}
+              </span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      {mode === 'replace' && removedOnReplace.length > 0 && (
+        <div role="alert" className="space-y-1 rounded-md border border-destructive/40 p-3 text-sm">
+          <p className="font-medium text-destructive">
+            {t('projects.import.removals', { count: removedOnReplace.length })}
+          </p>
+          <p className="max-h-20 overflow-y-auto">{removedOnReplace.join(' · ')}</p>
+          <p>{t('projects.import.removalEffects')}</p>
+        </div>
+      )}
+    </>
   );
 }
 
