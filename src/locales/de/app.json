@@ -214,15 +214,39 @@
         "invalidGrades": "Jahrgänge ungültig oder leer (\"{{value}}\") — erwartet z.B. \"5-7\" oder \"5,6,7\"",
         "invalidMax": "Max-Kapazität ungültig ({{value}})",
         "invalidTarget": "Soll-Kapazität ungültig ({{value}}) — muss zwischen 0 und {{max}} liegen",
-        "duplicateName": "Der Projektname „{{name}}“ ist mehrfach vorhanden. Projektnamen müssen eindeutig sein.",
+        "duplicateName": "Der Projektname „{{name}}“ kommt in diesem Tabellenblatt mehrfach vor. Bitte benenne eines der Projekte um oder entferne die doppelte Zeile.",
         "duplicateColumn": "Die Spalte „{{column}}“ kommt mehrfach vor. Bitte die doppelte Spalte entfernen oder umbenennen."
       },
-      "modeLabel": "Import-Modus",
-      "modeAppend": "Hinzufügen — bestehende Projekte bleiben",
-      "modeReplace": "Ersetzen — alle Projekte werden überschrieben",
-      "modeReplaceWarning": "Projekte mit gleichem Namen behalten ihre Zuordnung. Werden Projekte entfernt, werden betroffene Wunschlisten vollständig geleert und alle Verteilungen gelöscht. Alte Formularvorlagen bleiben zur Prüfung früherer Antworten erhalten.",
-      "confirmAppend": "{{count}} hinzufügen",
-      "confirmReplace": "{{count}} ersetzen",
+      "matches_one": "1 Projekt aus der Datei gibt es schon in dieser Runde.",
+      "matches_other": "{{count}} Projekte aus der Datei gibt es schon in dieser Runde.",
+      "ambiguous": "In dieser Runde haben mehrere Projekte denselben Namen ({{names}}). Bitte benenne sie vor dem Import eindeutig.",
+      "modeLabel": "Wie möchtest du die Projekte übernehmen?",
+      "mode": {
+        "merge": "Zusammenführen",
+        "append": "Nur neue Projekte hinzufügen",
+        "replace": "Gesamte Projektliste ersetzen"
+      },
+      "hint": {
+        "merge": "Gleichnamige Projekte aktualisieren und neue hinzufügen. Andere Projekte und Wünsche bleiben erhalten. Leere Beschreibungen überschreiben keinen Text.",
+        "append_one": "1 neues Projekt hinzufügen. Bestehende Projekte bleiben unverändert.",
+        "append_other": "{{count}} neue Projekte hinzufügen. Bestehende Projekte bleiben unverändert.",
+        "replace": "Projekte, die in der Datei fehlen, werden entfernt. Leere Felder löschen bisherige Beschreibungen."
+      },
+      "removals_one": "Dieses Projekt wird entfernt",
+      "removals_other": "Diese {{count}} Projekte werden entfernt",
+      "removalEffects": "Betroffene Wunschlisten werden vollständig geleert. Alle Verteilungen werden gelöscht. Frühere Formularvorlagen bleiben erhalten.",
+      "chooseAction": "Importieren",
+      "confirm": {
+        "append": "{{count}} hinzufügen",
+        "merge": "Zusammenführen",
+        "replace": "Liste ersetzen"
+      },
+      "success": {
+        "append_one": "1 Projekt hinzugefügt",
+        "append_other": "{{count}} Projekte hinzugefügt",
+        "merge": "Projekte zusammengeführt",
+        "replace": "Projektliste ersetzt"
+      },
       "help": {
         "buttonTitle": "Excel-Format anzeigen",
         "ariaLabel": "Hilfe",
@@ -249,11 +273,9 @@
         "rulesHeading": "Regeln",
         "rule1": "Mindestens ein gültiger Jahrgang (5-13) erforderlich.",
         "rule2": "Max muss positiv sein, Soll zwischen 0 und Max liegen.",
-        "rule3": "Beim Import-Modus „Hinzufügen\" bleiben bestehende Projekte erhalten.",
+        "rule3": "Pro Tabellenblatt muss jeder Name eindeutig sein. Bei Übereinstimmungen mit dieser Runde kannst du die Projekte zusammenführen oder die ganze Liste ersetzen.",
         "rule4": "Mehrere Mappen → Auswahl-Dropdown erscheint."
-      },
-      "importedReplace": "{{count}} Projekte importiert (ersetzt)",
-      "importedAppend": "{{count}} Projekte hinzugefügt"
+      }
     },
     "removalEffects": "Wunschlisten mit entfernten Projekten werden vollständig geleert, damit kein nachfolgender Wunsch aufrückt. Alle Verteilungen werden gelöscht. Frühere Formularvorlagen bleiben erhalten und melden entfernte Projekte beim Import als Fehler.",
     "description": "Lege die Projekte deiner Projektwoche an oder importiere sie aus Excel. Aus dieser Liste entsteht auch die Formular-Vorlage."

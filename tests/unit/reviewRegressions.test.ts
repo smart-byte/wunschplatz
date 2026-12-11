@@ -13,7 +13,7 @@ import {
   assignmentConflicts,
 } from '@/lib/distribution';
 import { buildExportWorkbook } from '@/excel/exportDistribution';
-import { commitProjects, reconcileProjectIds } from '@/store/commitProjects';
+import { commitProjects, planProjectImport } from '@/store/commitProjects';
 import { setActiveRoundBlueprint } from '@/store/roundsTransaction';
 import { useProjectsStore } from '@/store/useProjectsStore';
 import { useStudentsStore } from '@/store/useStudentsStore';
@@ -202,18 +202,61 @@ describe('current distribution data', () => {
       assignmentConflicts({ ...student, id: 's2', grade: 8 }, projects[0], rows),
     ).toMatchObject({ full: true, gradeMismatch: true });
   });
+  it('merges corrections by name without changing IDs, wishes, distributions or other projects', () => {
+    const existing = [{ ...projects[0], description: 'Ton' }, projects[1]];
+    useProjectsStore.getState().setProjects(existing);
+    useStudentsStore.getState().setStudents([student]);
+    useAssignmentsStore.getState().clear();
+    useAssignmentsStore.getState().updateAssignment('s1', 'p1', 1);
+    const before = useAssignmentsStore.getState().distributions;
+    const incoming = [
+      { name: 'Film', grades: [7], maxCapacity: 8, targetCapacity: 6 },
+      { name: 'TÖPFERN', grades: [7, 8], maxCapacity: 12, targetCapacity: 9 },
+    ];
+    const plan = planProjectImport(incoming, existing);
+    expect(plan.matches).toEqual(['TÖPFERN']);
+    expect(plan.newCount).toBe(1);
+    expect(plan.removedOnReplace).toEqual(['Schach']);
+    expect(plan.resolve('append')).toEqual([
+      ...existing,
+      { ...incoming[0], id: expect.any(String) },
+    ]);
+    expect(plan.resolve('replace')).toEqual([
+      { ...incoming[0], id: expect.any(String) },
+      { ...incoming[1], id: 'p1' },
+    ]);
+    const merged = plan.resolve('merge');
+    expect(merged).toEqual([
+      { ...incoming[1], id: 'p1', description: 'Ton' },
+      projects[1],
+      { ...incoming[0], id: expect.any(String) },
+    ]);
+    commitProjects(merged);
+    expect(useStudentsStore.getState().students[0].priorities).toEqual(['p1', 'p2']);
+    expect(useAssignmentsStore.getState().distributions).toEqual(before);
+    expect(planProjectImport(incoming, merged).resolve('merge')).toEqual(merged);
+  });
+  it('refuses to guess which of two saved projects should receive the correction', () => {
+    const existing = [...projects, { ...projects[0], id: 'other', name: ' TÖPFERN ' }];
+    const plan = planProjectImport([projects[0]], existing);
+    expect(plan.ambiguous).toEqual(['Töpfern']);
+    expect(() => plan.resolve('merge')).toThrow(/Ambiguous/);
+  });
   it('retains IDs on replacement and clears affected whole wish lists on project removal', () => {
     useProjectsStore.getState().setProjects(projects);
     useStudentsStore.getState().setStudents([student]);
     useAssignmentsStore.getState().clear();
-    const imported = reconcileProjectIds(
+    useAssignmentsStore.getState().updateAssignment('s1', 'p1', 1);
+    const imported = planProjectImport(
       projects.map((p) => ({ ...p, name: p.name.toUpperCase() })),
       projects,
-    );
+    ).resolve('replace');
     expect(imported.map((p) => p.id)).toEqual(['p1', 'p2']);
     commitProjects(imported);
     expect(useStudentsStore.getState().students[0].priorities).toEqual(['p1', 'p2']);
-    commitProjects([imported[1]]);
+    expect(useAssignmentsStore.getState().distributions).toHaveLength(1);
+    commitProjects(planProjectImport([projects[1]], imported).resolve('replace'));
     expect(useStudentsStore.getState().students[0].priorities).toEqual([]);
+    expect(useAssignmentsStore.getState().distributions).toHaveLength(0);
   });
 });
